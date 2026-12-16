@@ -196,7 +196,6 @@ jobs:
         with:
           authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
           version: latest
-          args: --hostname=xcode27-sunshine-${{ github.run_id }}
 
       # 6. CSRF FIX + credentials + preflight:
       #    rewrite csrf_allowed_origins to include the Tailscale IPv4/IPv6,
