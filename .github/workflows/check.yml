@@ -57,6 +57,7 @@ jobs:
           mem_gib=$(awk -v b="$mem_bytes" 'BEGIN { printf "%.2f", b / 1073741824 }')
           cpu_brand=$(sysctl -n machdep.cpu.brand_string)
           ncpu=$(sysctl -n hw.ncpu)
+          xcode_line=$(xcodebuild -version | awk 'NR == 1')
           {
             echo "## Xcode 27 runner specs"
             echo
@@ -70,6 +71,6 @@ jobs:
             echo "| RAM bytes (hw.memsize) | $mem_bytes |"
             echo "| RAM | ${mem_gib} GiB |"
             echo "| macOS | $(sw_vers -productVersion) ($(sw_vers -buildVersion)) |"
-            echo "| Xcode | $(xcodebuild -version | head -1) |"
+            echo "| Xcode | $xcode_line |"
           } >> "$GITHUB_STEP_SUMMARY"
           cat "$GITHUB_STEP_SUMMARY"
