@@ -1,0 +1,75 @@
+name: Check Xcode 27 runner CPU and RAM
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-cpu-ram:
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: System and Xcode version
+        run: |
+          echo "== OS =="
+          sw_vers
+          uname -a
+          echo "== Xcode (default) =="
+          xcodebuild -version
+          xcrun --show-sdk-version || true
+          echo "== Installed Xcode apps =="
+          ls -1d /Applications/Xcode*.app 2>/dev/null || true
+
+      - name: CPU
+        run: |
+          echo "CPU brand: $(sysctl -n machdep.cpu.brand_string)"
+          echo "Architecture: $(uname -m)"
+          echo "hw.ncpu (logical CPUs): $(sysctl -n hw.ncpu)"
+          echo "hw.physicalcpu: $(sysctl -n hw.physicalcpu)"
+          echo "hw.logicalcpu: $(sysctl -n hw.logicalcpu)"
+          echo "hw.physicalcpu_max: $(sysctl -n hw.physicalcpu_max)"
+          echo "hw.logicalcpu_max: $(sysctl -n hw.logicalcpu_max)"
+          echo
+          system_profiler SPHardwareDataType
+
+      - name: RAM / memory
+        run: |
+          mem_bytes=$(sysctl -n hw.memsize)
+          mem_gib=$(awk -v b="$mem_bytes" 'BEGIN { printf "%.2f", b / 1073741824 }')
+          mem_gb=$(awk -v b="$mem_bytes" 'BEGIN { printf "%.2f", b / 1000000000 }')
+          echo "hw.memsize (bytes): $mem_bytes"
+          echo "RAM: ${mem_gib} GiB (${mem_gb} GB)"
+          echo
+          vm_stat | head -20
+          echo
+          top -l 1 -n 0 | head -12
+          echo
+          echo "== Disk (for context) =="
+          df -h /
+
+      - name: Summary
+        run: |
+          mem_bytes=$(sysctl -n hw.memsize)
+          mem_gib=$(awk -v b="$mem_bytes" 'BEGIN { printf "%.2f", b / 1073741824 }')
+          cpu_brand=$(sysctl -n machdep.cpu.brand_string)
+          ncpu=$(sysctl -n hw.ncpu)
+          {
+            echo "## Xcode 27 runner specs"
+            echo
+            echo "| Item | Value |"
+            echo "| --- | --- |"
+            echo "| Runner label | \`xcode-27\` |"
+            echo "| CPU | $cpu_brand |"
+            echo "| Logical CPUs (hw.ncpu) | $ncpu |"
+            echo "| Physical CPUs | $(sysctl -n hw.physicalcpu) |"
+            echo "| Architecture | $(uname -m) |"
+            echo "| RAM bytes (hw.memsize) | $mem_bytes |"
+            echo "| RAM | ${mem_gib} GiB |"
+            echo "| macOS | $(sw_vers -productVersion) ($(sw_vers -buildVersion)) |"
+            echo "| Xcode | $(xcodebuild -version | head -1) |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$GITHUB_STEP_SUMMARY"
